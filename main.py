@@ -13,35 +13,23 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QPixmap, QImage, QIcon
 from PySide6.QtCore import Qt, QSize, QTimer
 
-# DIPERBARUI: Menambahkan "Saturation"
 ADJUSTABLE_ALGORITHMS = {
     "Brightness": {"min": 0, "max": 200, "default": 100},
     "Contrast": {"min": 0, "max": 200, "default": 100},
     "Sharpen": {"min": 0, "max": 200, "default": 100},
-    "Saturation": {"min": 0, "max": 200, "default": 100}, # BARU
+    "Saturation": {"min": 0, "max": 200, "default": 100},
 }
 
-# DIPERBARUI: Menambahkan 12 filter baru
 ONE_CLICK_FILTERS = [
-    # Point/Color
     "Grayscale", "Negative", "Sepia", "Posterize", "Solarize",
-    # Blur
     "Gaussian Blur", "Median Blur", "Bilateral Filter",
-    # Edge/Artistic
     "Emboss", "Edge Enhance", "Contour",
-    # Thresholding
     "Binary Threshold", "Adaptive Threshold",
-    # Geometric
     "Putar 90° Kanan", "Putar 90° Kiri", "Flip Horizontal", "Flip Vertical",
-    # Morphology (Basic)
     "Erode", "Dilate",
-    # BARU: Advanced Morphology
     "Opening (Noise Removal)", "Closing (Fill Holes)", "Morphological Gradient",
-    # BARU: Advanced Edge Detection
     "Canny Edges", "Sobel X (Vertical)", "Sobel Y (Horizontal)", "Laplacian Edges",
-    # BARU: Color Space Analysis
     "View Hue Channel", "View Saturation Channel", "View Value Channel",
-    # BARU: Stylization
     "Stylization (Art)", "Pencil Sketch"
 ]
 
@@ -52,42 +40,32 @@ class ImageProcessorApp(QMainWindow):
         self.setWindowTitle("Citra-GT")
         self.setGeometry(100, 100, 1400, 900)
 
-        # State Gambar
         self.active_image = None
         self.original_image = None
         self.preview_image = None
         self.current_pixmap = None
 
-        # State Filter
         self.active_slider_values = {}
         self.active_one_click_filters = set()
         self.committed_slider_values = {}
         self.committed_one_click_filters = set()
 
-        # State Kamera
         self.camera = None
         self.camera_timer = QTimer(self)
         self.camera_timer.timeout.connect(self.update_camera_frame)
 
-        # UI
         self.sliders = {}
         self.filter_checkboxes = []
         
         self.init_ui()
         self.apply_stylesheet()
-        # Inisialisasi state filter default
         self.reset_filters_and_commit()
 
     def init_ui(self):
-        # (Fungsi init_ui tidak berubah dari v4.0)
-        # UI (slider dan checkbox) dibuat secara dinamis dari
-        # daftar ADJUSTABLE_ALGORITHMS dan ONE_CLICK_FILTERS.
-        # Tidak perlu modifikasi di sini.
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         main_layout = QHBoxLayout(central_widget)
 
-        # --- Panel Kiri (Kontrol) ---
         left_panel = QWidget()
         left_panel.setFixedWidth(250)
         left_layout = QVBoxLayout(left_panel)
@@ -133,7 +111,6 @@ class ImageProcessorApp(QMainWindow):
         left_layout.addWidget(self.btn_snapshot)
         left_layout.addStretch()
 
-        # --- Panel Tengah (Display & Histogram) ---
         center_panel = QWidget()
         center_layout = QVBoxLayout(center_panel)
         
@@ -148,7 +125,6 @@ class ImageProcessorApp(QMainWindow):
         self.histogram_label.setMaximumHeight(200)
         center_layout.addWidget(self.histogram_label, 3) 
         
-        # --- Panel Kanan (Algoritma) ---
         right_panel = QWidget()
         right_panel.setFixedWidth(300)
         right_layout = QVBoxLayout(right_panel)
@@ -159,7 +135,6 @@ class ImageProcessorApp(QMainWindow):
         scroll_layout = QVBoxLayout(scroll_content)
         scroll_layout.setSpacing(10)
 
-        # --- Bagian Adjustments (Sliders) ---
         scroll_layout.addWidget(QLabel("<h2>Adjustments</h2>"))
         self.sliders = {}
         for name, props in ADJUSTABLE_ALGORITHMS.items():
@@ -189,7 +164,6 @@ class ImageProcessorApp(QMainWindow):
         line.setFrameShape(QFrame.HLine)
         scroll_layout.addWidget(line)
 
-        # --- Bagian Filters (QCheckBox) ---
         scroll_layout.addWidget(QLabel("<h2>Filters</h2>"))
         self.filter_checkboxes = []
         for algo_name in ONE_CLICK_FILTERS:
@@ -209,7 +183,6 @@ class ImageProcessorApp(QMainWindow):
 
 
     def apply_stylesheet(self):
-        # Updated stylesheet with complete dark mode support for Windows 10
         self.setStyleSheet("""
             QMainWindow { background-color: #2E2E2E; }
             QMainWindow::separator { background-color: #2E2E2E; }
@@ -330,8 +303,6 @@ class ImageProcessorApp(QMainWindow):
         self.btn_apply_adjust.setObjectName("btn_apply_adjust")
         self.btn_cancel_adjust.setObjectName("btn_cancel_adjust")
 
-    # --- Fungsi Konversi (Tidak Berubah) ---
-
     def pil_to_cv(self, pil_img):
         pil_rgb = pil_img.convert('RGB')
         cv_bgr = np.array(pil_rgb)
@@ -346,7 +317,6 @@ class ImageProcessorApp(QMainWindow):
 
     def pil_to_pixmap(self, pil_img):
         try:
-            # Handle different image modes
             if pil_img.mode == "RGBA":
                 data = pil_img.tobytes("raw", "RGBA")
                 qimage = QImage(data, pil_img.width, pil_img.height, pil_img.width * 4, QImage.Format_RGBA8888)
@@ -354,16 +324,13 @@ class ImageProcessorApp(QMainWindow):
                 data = pil_img.tobytes("raw", "L")
                 qimage = QImage(data, pil_img.width, pil_img.height, pil_img.width, QImage.Format_Grayscale8)
             else:
-                # Convert to RGB for all other modes
                 pil_img = pil_img.convert("RGB")
                 data = pil_img.tobytes("raw", "RGB")
                 qimage = QImage(data, pil_img.width, pil_img.height, pil_img.width * 3, QImage.Format_RGB888)
             
-            # Check if QImage is valid
             if qimage.isNull():
                 raise Exception("Failed to create valid QImage")
                 
-            # Convert to QPixmap
             pixmap = QPixmap.fromImage(qimage)
             if pixmap.isNull():
                 raise Exception("Failed to create valid QPixmap from QImage")
@@ -374,8 +341,6 @@ class ImageProcessorApp(QMainWindow):
             print(f"Error converting PIL to QPixmap: {e}")
             print(f"Image mode: {pil_img.mode}, Size: {pil_img.size}")
             return QPixmap()
-
-    # --- Fungsi Inti Aplikasi (Tidak Berubah) ---
 
     def set_all_controls_enabled(self, enabled):
         self.btn_save.setEnabled(enabled)
@@ -393,10 +358,8 @@ class ImageProcessorApp(QMainWindow):
         fname, _ = QFileDialog.getOpenFileName(self, 'Buka Gambar', '.', 'File Gambar (*.jpg *.jpeg *.png *.bmp)')
         if fname:
             try:
-                # Open the image and convert to RGB to ensure compatibility
                 self.active_image = Image.open(fname).convert('RGB')
                 self.original_image = self.active_image.copy()
-                # Get image size for debugging
                 width, height = self.active_image.size
                 print(f"Image loaded successfully: {width}x{height} pixels")
                 self.reset_filters_and_commit()
@@ -428,11 +391,9 @@ class ImageProcessorApp(QMainWindow):
     def display_image(self, img_to_display):
         if img_to_display:
             try:
-                # Ensure image is in RGB mode before converting
                 if img_to_display.mode != 'RGB':
                     img_to_display = img_to_display.convert('RGB')
                 
-                # Create QPixmap and update display
                 self.current_pixmap = self.pil_to_pixmap(img_to_display)
                 if self.current_pixmap and not self.current_pixmap.isNull():
                     self.update_image_display()
@@ -462,8 +423,6 @@ class ImageProcessorApp(QMainWindow):
     def closeEvent(self, event):
         self.stop_camera()
         super().closeEvent(event)
-
-    # --- Fungsi Kamera (Tidak Berubah) ---
 
     def start_camera(self):
         try:
@@ -515,16 +474,12 @@ class ImageProcessorApp(QMainWindow):
             self.stop_camera()
             self.reset_filters_and_commit()
             self.update_preview()
-            
-    # --- BARU: Fungsi Histogram (DIPERBARUI) ---
     
     def update_histogram(self, pil_img):
         try:
-            # BARU: Dapatkan info pixel
             width, height = pil_img.size
             total_pixels = width * height
             
-            # Konversi ke array numpy
             img = np.array(pil_img.convert('RGB'))
             
             plt.figure(figsize=(4, 2), dpi=100)
@@ -544,7 +499,6 @@ class ImageProcessorApp(QMainWindow):
             plt.xlim([0, 256])
             plt.yticks([])
             plt.xticks(color='white')
-            # DIPERBARUI: Judul dengan info pixel
             plt.title(f"Histogram (Total Pixels: {total_pixels:,})", color='white', fontsize=10)
             plt.gca().tick_params(axis='x', colors='white')
             plt.gca().spines['top'].set_visible(False)
@@ -567,17 +521,12 @@ class ImageProcessorApp(QMainWindow):
             print(f"Error update histogram: {e}")
             self.histogram_label.setText("Error histogram")
 
-
-    # --- Mesin Pengolah Citra (DIPERBARUI) ---
-
     def on_slider_changed(self):
-        """Callback saat slider digerakkan."""
         self.active_slider_values = {name: s.value() for name, s in self.sliders.items()}
         if not self.camera_timer.isActive():
             self.update_preview()
 
     def on_one_click_toggled(self, checked, name):
-        """Callback saat checkbox di-klik."""
         if checked:
             self.active_one_click_filters.add(name)
         else:
@@ -587,9 +536,6 @@ class ImageProcessorApp(QMainWindow):
             self.update_preview()
 
     def update_preview(self):
-        """
-        Memperbarui preview berdasarkan 'active_image' dan state filter TREN.
-        """
         if not self.active_image:
             return
             
@@ -600,21 +546,14 @@ class ImageProcessorApp(QMainWindow):
         self.display_image(self.preview_image)
 
     def apply_filter_pipeline(self, base_image, slider_vals, filter_set):
-        """
-        Fungsi 'murni' yang mengambil gambar dasar dan state filter,
-        lalu mengembalikan gambar yang sudah diproses.
-        (DIPERBARUI dengan filter baru)
-        """
         img = base_image.copy()
         
         try:
-            # --- Terapkan Filter Geometri (PIL) ---
             if "Putar 90° Kanan" in filter_set: img = img.rotate(-90, expand=True)
             if "Putar 90° Kiri" in filter_set: img = img.rotate(90, expand=True)
             if "Flip Horizontal" in filter_set: img = ImageOps.mirror(img)
             if "Flip Vertical" in filter_set: img = ImageOps.flip(img)
             
-            # --- Terapkan Filter Point/Artistik (PIL) ---
             if "Grayscale" in filter_set: img = ImageOps.grayscale(img)
             if "Negative" in filter_set: img = ImageOps.invert(img.convert('RGB'))
             if "Sepia" in filter_set: img = self.apply_sepia(img)
@@ -624,31 +563,23 @@ class ImageProcessorApp(QMainWindow):
             if "Edge Enhance" in filter_set: img = img.filter(ImageFilter.EDGE_ENHANCE_MORE)
             if "Contour" in filter_set: img = img.filter(ImageFilter.CONTOUR)
 
-            # --- Terapkan Filter OpenCV (membutuhkan konversi) ---
             cv_img = self.pil_to_cv(img)
-            kernel = np.ones((5, 5), np.uint8) # Kernel umum untuk morfologi
+            kernel = np.ones((5, 5), np.uint8)
 
-            # Blur
             if "Gaussian Blur" in filter_set: cv_img = cv2.GaussianBlur(cv_img, (15, 15), 0)
             if "Median Blur" in filter_set: cv_img = cv2.medianBlur(cv_img, 15)
             if "Bilateral Filter" in filter_set: cv_img = cv2.bilateralFilter(cv_img, 15, 75, 75)
             
-            # BARU: Stylization
             if "Stylization (Art)" in filter_set: cv_img = cv2.stylization(cv_img, sigma_s=60, sigma_r=0.6)
             if "Pencil Sketch" in filter_set:
                 _ , cv_img = cv2.pencilSketch(cv_img, sigma_s=60, sigma_r=0.07, shade_factor=0.05)
-                # pencilSketch mengembalikan (dst_gray, dst_color), kita ambil yg warna
 
-            # Morfologi (Basic & Advanced)
             if "Erode" in filter_set: cv_img = cv2.erode(cv_img, kernel, iterations=1)
             if "Dilate" in filter_set: cv_img = cv2.dilate(cv_img, kernel, iterations=1)
             if "Opening (Noise Removal)" in filter_set: cv_img = cv2.morphologyEx(cv_img, cv2.MORPH_OPEN, kernel)
             if "Closing (Fill Holes)" in filter_set: cv_img = cv2.morphologyEx(cv_img, cv2.MORPH_CLOSE, kernel)
             if "Morphological Gradient" in filter_set: cv_img = cv2.morphologyEx(cv_img, cv2.MORPH_GRADIENT, kernel)
 
-            # --- Filter yang menghasilkan Grayscale ---
-            # (Thresholding, Edge Detection, Color Channel Views)
-            # Buat gambar grayscale 'dasar' jika diperlukan
             gray_img = None
             if any(f in filter_set for f in ["Binary Threshold", "Adaptive Threshold", "Canny Edges", 
                                             "Sobel X (Vertical)", "Sobel Y (Horizontal)", "Laplacian Edges"]):
@@ -667,7 +598,6 @@ class ImageProcessorApp(QMainWindow):
             elif "Laplacian Edges" in filter_set:
                 cv_img = cv2.convertScaleAbs(cv2.Laplacian(gray_img, cv2.CV_64F))
             
-            # BARU: Color Space Views
             elif any(f in filter_set for f in ["View Hue Channel", "View Saturation Channel", "View Value Channel"]):
                 hsv_img = cv2.cvtColor(cv_img, cv2.COLOR_BGR2HSV)
                 h, s, v = cv2.split(hsv_img)
@@ -675,55 +605,45 @@ class ImageProcessorApp(QMainWindow):
                 elif "View Saturation Channel" in filter_set: cv_img = s
                 elif "View Value Channel" in filter_set: cv_img = v
             
-            # Konversi kembali ke PIL
             img = self.cv_to_pil(cv_img)
             
-            # --- Terapkan Sliders (ImageEnhance) Terakhir ---
             brightness = slider_vals.get("Brightness", 100) / 100.0
             contrast = slider_vals.get("Contrast", 100) / 100.0
             sharpness = slider_vals.get("Sharpen", 100) / 100.0
-            saturation = slider_vals.get("Saturation", 100) / 100.0 # BARU
+            saturation = slider_vals.get("Saturation", 100) / 100.0
 
             if brightness != 1.0: img = ImageEnhance.Brightness(img).enhance(brightness)
             if contrast != 1.0: img = ImageEnhance.Contrast(img).enhance(contrast)
             if sharpness != 1.0: img = ImageEnhance.Sharpness(img).enhance(sharpness)
-            if saturation != 1.0: img = ImageEnhance.Color(img).enhance(saturation) # BARU
+            if saturation != 1.0: img = ImageEnhance.Color(img).enhance(saturation)
             
             return img
 
         except Exception as e:
             print(f"Error di pipeline filter: {e}")
-            return base_image # Kembalikan gambar asli jika error
+            return base_image
 
     def commit_adjustments(self):
-        """Tombol 'Apply': Menyimpan state filter TREN sebagai state 'committed'."""
         self.committed_slider_values = self.active_slider_values.copy()
         self.committed_one_click_filters = self.active_one_click_filters.copy()
 
     def cancel_adjustments(self):
-        """Tombol 'Cancel': Mengembalikan UI filter ke state 'committed' terakhir."""
-        # 1. Kembalikan nilai slider
         for name, s in self.sliders.items():
             default = ADJUSTABLE_ALGORITHMS[name]["default"]
             s.setValue(self.committed_slider_values.get(name, default))
         
-        # 2. Kembalikan state checkbox
-        # Matikan sinyal sementara agar tidak memicu update_preview berulang kali
         for cb in self.filter_checkboxes:
             cb.blockSignals(True)
             cb.setChecked(cb.text() in self.committed_one_click_filters)
             cb.blockSignals(False)
         
-        # PENTING: Perbarui state aktif secara manual setelah reset
         self.active_slider_values = {name: s.value() for name, s in self.sliders.items()}
         self.active_one_click_filters = self.committed_one_click_filters.copy()
 
-        # Panggil update_preview sekali saja
         if not self.camera_timer.isActive():
             self.update_preview()
 
     def reset_filters_and_commit(self):
-        """Helper untuk mereset filter ke default dan langsung 'Apply' state itu."""
         self.committed_slider_values = {}
         for name, props in ADJUSTABLE_ALGORITHMS.items():
              self.committed_slider_values[name] = props["default"]
@@ -734,7 +654,6 @@ class ImageProcessorApp(QMainWindow):
         self.commit_adjustments()
 
     def apply_sepia(self, img):
-        # (Fungsi Sepia tidak berubah)
         img = img.convert('RGB')
         width, height = img.size
         pixels = img.load()
@@ -748,7 +667,6 @@ class ImageProcessorApp(QMainWindow):
         return img
 
 
-# --- Main execution ---
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = ImageProcessorApp()
